@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.v1-backup/
+*.pdf
+.DS_Store
