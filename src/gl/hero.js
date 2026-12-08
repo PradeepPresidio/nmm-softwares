@@ -14,7 +14,7 @@ const SERVICES = [
 
 export function initHeroScene(canvas, { onSelect, hud } = {}) {
   const BG = "#06080f";
-  const stage = createStage(canvas, { background: BG, fov: 30, exposure: 1.05, bloom: { strength: 0.42, radius: 0.5, threshold: 1.0 }, envIntensity: 1 });
+  const stage = createStage(canvas, { background: BG, fov: 30, exposure: matchMedia("(max-width: 760px)").matches ? 0.9 : 1.05, bloom: { strength: 0.42, radius: 0.5, threshold: 1.0 }, envIntensity: 1 });
   const { scene, camera, mobile } = stage;
   const still = reducedMotion();
   scene.fog = new Fog(BG, 13, 30);
@@ -22,8 +22,8 @@ export function initHeroScene(canvas, { onSelect, hud } = {}) {
   /* ── lighting: key with soft shadows + two coloured rims that orbit ── */
   const key = new DirectionalLight(0xffffff, 1.6);
   key.position.set(4, 9, 6);
-  key.castShadow = true;
-  key.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
+  key.castShadow = !mobile;
+  key.shadow.mapSize.set(2048, 2048);
   Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
   key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 5;
   scene.add(key);
@@ -53,7 +53,7 @@ export function initHeroScene(canvas, { onSelect, hud } = {}) {
   const prof = [[0, 0], [1.9, 0], [1.95, 0.05], [1.95, 0.16], [1.7, 0.2], [1.55, 0.22], [1.5, 0.3], [1.2, 0.34], [1.15, 0.4], [0.6, 0.44], [0, 0.44]]
     .map(([x, y]) => new Vector2(x, y));
   const steel = new MeshPhysicalMaterial({ color: 0x2c3448, metalness: 1, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.2 });
-  const pedestal = new Mesh(new LatheGeometry(prof, mobile ? 96 : 192), steel);
+  const pedestal = new Mesh(new LatheGeometry(prof, mobile ? 64 : 192), steel);
   pedestal.position.y = F; pedestal.castShadow = pedestal.receiveShadow = true;
   rig.add(pedestal);
   const inlay = new Mesh(new TorusGeometry(1.62, 0.018, 12, 256), new MeshBasicMaterial({ color: new Color(0.35, 0.75, 2.4) }));
@@ -62,7 +62,7 @@ export function initHeroScene(canvas, { onSelect, hud } = {}) {
 
   /* ── the core: liquid metal on a dense icosphere ── */
   const coreMat = stage.dim(liquidMetal({ amp: 0.1, freq: 0.75, color: 0x8f9bb3, roughness: 0.1 }), 0.7);
-  const core = new Mesh(new IcosahedronGeometry(1.0, mobile ? 48 : 96), coreMat);
+  const core = new Mesh(new IcosahedronGeometry(1.0, mobile ? 24 : 96), coreMat);
   core.castShadow = true;
   rig.add(core);
 
@@ -73,10 +73,10 @@ export function initHeroScene(canvas, { onSelect, hud } = {}) {
   const dummy = new Object3D();
   const gimbal = [1.62, 2.02, 2.42].map((r, k) => {
     const g = new Group();
-    const ring = new Mesh(new TorusGeometry(r, 0.05, 40, mobile ? 220 : 420), ringMat);
+    const ring = new Mesh(new TorusGeometry(r, 0.05, mobile ? 16 : 40, mobile ? 160 : 420), ringMat);
     ring.castShadow = true;
     g.add(ring);
-    const n = 48 + k * 12;
+    const n = (mobile ? 24 : 48) + k * (mobile ? 6 : 12);
     const ticks = new InstancedMesh(new RoundedBoxGeometry(0.03, 0.07, 0.07, 2, 0.008), tickMat, n);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2, long = i % 4 === 0;
@@ -87,7 +87,7 @@ export function initHeroScene(canvas, { onSelect, hud } = {}) {
     }
     ticks.castShadow = true;
     g.add(ticks);
-    const beads = [0].map(() => { const b = new Mesh(new SphereGeometry(0.055, 24, 16), beadMat); g.add(b); return b; });
+    const beads = [0].map(() => { const b = new Mesh(new SphereGeometry(0.055, 16, 10), beadMat); g.add(b); return b; });
     g.userData = { r, beads, speed: [0.35, -0.27, 0.21][k] };
     rig.add(g);
     return g;
@@ -114,7 +114,7 @@ export function initHeroScene(canvas, { onSelect, hud } = {}) {
       new Vector3(Math.cos(a) * 2.05, F + 0.25, Math.sin(a) * 2.05),
       new Vector3(Math.cos(a) * 0.9, F + 0.46, Math.sin(a) * 0.9),
     ]);
-    rig.add(new Mesh(new TubeGeometry(curve, 160, 0.022, 10), conduitMat));
+    rig.add(new Mesh(new TubeGeometry(curve, mobile ? 60 : 160, 0.022, mobile ? 6 : 10), conduitMat));
   }
 
   /* ── six glass service modules orbiting the core; hover lifts, click opens the service ── */

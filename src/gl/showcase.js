@@ -80,7 +80,7 @@ function buildPhone(mobile) {
     g.position.y = 0.14 + Math.sin(t * 1.1) * 0.015;
     if ((acc += dt) > 1 / 20) { acc = 0; t0 = t; tex.userData.redraw(draw); }
   };
-  g.userData.fit = 1.45;
+  g.userData.fit = 1.2;
   return g;
 }
 
@@ -325,85 +325,68 @@ function buildShield(mobile) {
   return g;
 }
 
-export function initShowcase(canvas) {
+const BUILDERS = [buildPhone, (m, st) => buildGears(m, st), buildLayers, buildRack, (m, st) => buildSwatches(m, st), buildShield];
+
+/**
+ * One service = one view: its own model on a machined turntable with a contact
+ * shadow, studio lighting and a gentle idle sway; drag (or swipe) to turn it.
+ */
+export function initServiceView(canvas, i) {
   const BG = "#090c16";
-  const stage = createStage(canvas, { background: BG, fov: 30, exposure: 1.05, bloom: { strength: 0.25, radius: 0.45, threshold: 1.0 }, envIntensity: 1, exposure: 1 });
+  const stage = createStage(canvas, { background: BG, fov: 30, exposure: 1, bloom: { strength: 0.25, radius: 0.45, threshold: 1.0 }, envIntensity: 1 });
   const { scene, camera, mobile } = stage;
   const still = reducedMotion();
 
   const key = new DirectionalLight(0xffffff, 1.7);
   key.position.set(3, 6, 5); key.castShadow = true;
-  key.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
-  Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 20 });
-  key.shadow.radius = 6; key.shadow.bias = -0.001; key.shadow.normalBias = 0.04;
+  key.shadow.mapSize.set(mobile ? 512 : 1024, mobile ? 512 : 1024);
+  Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 16 });
+  key.shadow.radius = 5; key.shadow.bias = -0.001; key.shadow.normalBias = 0.04;
   scene.add(key);
   const rimA = new PointLight(0x2f6bff, 9, 10, 1.6); rimA.position.set(-3, 1.5, -1.5);
   const rimB = new PointLight(0x8fd3ff, 6, 10, 1.6); rimB.position.set(3, -1, 2);
-  scene.add(rimA, rimB);
-  const back = new DirectionalLight(0x8fb2ff, 1.2); back.position.set(-2, 3, -4); scene.add(back);
-  // a faint glowing disc under the object, like a product turntable
-  const plate = new Mesh(new CylinderGeometry(1.25, 1.3, 0.12, 128), stage.dim(new MeshPhysicalMaterial({ color: 0x0b0e16, metalness: 0.2, roughness: 0.55 }), 0.15));
-  plate.position.y = -1.38; plate.castShadow = false; plate.receiveShadow = true;
-  scene.add(plate);
-  const chamfer = new Mesh(new TorusGeometry(1.255, 0.02, 16, 192), new MeshPhysicalMaterial({ color: 0xc7d0e0, metalness: 1, roughness: 0.2 }));
+  const back = new DirectionalLight(0x8fb2ff, 1.2); back.position.set(-2, 3, -4);
+  scene.add(rimA, rimB, back);
+
+  const plate = new Mesh(new CylinderGeometry(1.25, 1.3, 0.12, mobile ? 64 : 128), stage.dim(new MeshPhysicalMaterial({ color: 0x0b0e16, metalness: 0.2, roughness: 0.55 }), 0.15));
+  plate.position.y = -1.38; plate.receiveShadow = true;
+  const chamfer = new Mesh(new TorusGeometry(1.255, 0.02, 12, mobile ? 96 : 192), new MeshPhysicalMaterial({ color: 0xc7d0e0, metalness: 1, roughness: 0.2 }));
   chamfer.rotation.x = Math.PI / 2; chamfer.position.y = -1.325;
-  const ao = new Mesh(new PlaneGeometry(2.2, 2.2), new MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTexture(256, 256, (c, w, h) => {
+  const ao = new Mesh(new PlaneGeometry(2.2, 2.2), new MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTexture(128, 128, (c, w, h) => {
     const gr = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
     gr.addColorStop(0, "rgba(0,0,0,0.6)"); gr.addColorStop(1, "rgba(0,0,0,0)");
     c.fillStyle = gr; c.fillRect(0, 0, w, h);
   }) }));
   ao.rotation.x = -Math.PI / 2; ao.position.y = -1.317;
-  scene.add(chamfer, ao);
-  const contact = new Mesh(new PlaneGeometry(12, 12), new ShadowMaterial({ opacity: 0.7 }));
+  const contact = new Mesh(new PlaneGeometry(8, 8), new ShadowMaterial({ opacity: 0.7 }));
   contact.rotation.x = -Math.PI / 2; contact.position.y = -1.44; contact.receiveShadow = true;
-  scene.add(contact);
+  scene.add(plate, chamfer, ao, contact);
 
-  const builders = [buildPhone, (m) => buildGears(m, stage), buildLayers, buildRack, (m) => buildSwatches(m, stage), buildShield];
-  const objs = builders.map(() => null);
-  const get = (i) => (objs[i] ||= (() => { const o = builders[i](mobile); const p = new Group(); p.add(o); p.visible = false; scene.add(p); return p; })());
+  const model = BUILDERS[i](mobile, stage);
+  const pivot = new Group(); pivot.add(model); scene.add(pivot);
+  const fit = model.userData.fit || 1;
 
-  // spring-driven transitions between objects
-  let cur = 0, prev = -1;
-  const sp = { x: 1, v: 0, target: 1 }, out = { x: 0 };
-  get(0).visible = true;
-  let user = { yaw: 0, vel: 0, drag: false, lastX: 0 };
-  canvas.addEventListener("pointerdown", (e) => { user.drag = true; user.lastX = e.clientX; canvas.setPointerCapture(e.pointerId); });
+  // drag to turn: horizontal pointer motion only, so vertical swipes still scroll the page
+  const user = { yaw: 0, vel: 0, drag: false, lastX: 0 };
+  canvas.addEventListener("pointerdown", (e) => { user.drag = true; user.lastX = e.clientX; });
   canvas.addEventListener("pointermove", (e) => { if (!user.drag) return; const dx = e.clientX - user.lastX; user.lastX = e.clientX; user.vel = dx * 0.008; user.yaw += user.vel; });
   const end = () => { user.drag = false; };
-  canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
+  canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end); canvas.addEventListener("pointerleave", end);
 
-  stage.onResize = (w, h) => { camera.fov = w / h < 1 ? 40 : 30; camera.updateProjectionMatrix(); };
+  let narrow = false;
+  stage.onResize = (w, h) => { narrow = w / h < 1.05; camera.fov = narrow ? 38 : 30; camera.updateProjectionMatrix(); };
+  // the model springs in the first time the view is seen
+  const sp = { x: 0, v: 0 };
   stage.onTick((t, dt) => {
     const time = still ? 3 : t;
-    camera.position.set(0, 0.45, 7.3);
-    camera.lookAt(0, -0.2, 0);
-    // critically-damped-ish spring toward 1
-    const k = 120, c = 16;
-    sp.v += (k * (sp.target - sp.x) - c * sp.v) * dt; sp.x += sp.v * dt;
+    camera.position.set(0, 0.5, narrow ? 8.6 : 8.0);
+    camera.lookAt(0, -0.05, 0);
+    sp.v += (120 * (1 - sp.x) - 16 * sp.v) * dt; sp.x += sp.v * dt;
+    if (still) sp.x = 1;
     if (!user.drag) { user.vel *= Math.pow(0.04, dt); user.yaw += user.vel; user.yaw *= Math.pow(0.5, dt); }
-    const o = objs[cur];
-    o.scale.setScalar(Math.max(0.001, sp.x) * (o.children[0].userData.fit || 1));
-    o.rotation.y = (1 - sp.x) * 1.2 + user.yaw;
-    o.children[0].userData.tick(time, dt);
-    if (prev >= 0) {
-      out.x = Math.max(0, out.x - dt * 4);
-      const p = objs[prev];
-      p.scale.setScalar(Math.max(0.001, out.x * out.x) * (p.children[0].userData.fit || 1));
-      p.rotation.y -= dt * 3;
-      p.children[0].userData.tick(time, dt);
-      if (out.x <= 0) { p.visible = false; prev = -1; }
-    }
+    pivot.scale.setScalar(Math.max(0.001, sp.x) * fit);
+    pivot.rotation.y = (1 - sp.x) * 1.2 + user.yaw + Math.sin(time * 0.35) * 0.35;
+    model.userData.tick(time, dt);
   });
-
-  return {
-    stage,
-    show(i) {
-      if (i === cur) return;
-      if (prev >= 0) objs[prev].visible = false;
-      prev = cur; out.x = 1;
-      cur = i;
-      const o = get(i); o.visible = true;
-      sp.x = 0; sp.v = 0; user.yaw = 0;
-    },
-  };
+  return stage;
 }
