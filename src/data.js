@@ -1,4 +1,4 @@
-/** All copy below comes from the NMM Softwares company profile — nothing invented. */
+/** SERVICES and DOMAINS come from the NMM Softwares company profile. SCREEN is the movies & games side. */
 
 export const SERVICES = [
   { tag: "Build", t: "Application Development", lede: "Custom web, mobile and desktop apps built to your requirements, from the first idea to a production-ready product.",
@@ -13,6 +13,24 @@ export const SERVICES = [
     items: ["Wireframes, mockups and clickable prototypes", "Design systems and brand-consistent interfaces", "Redesigns of existing apps and websites"] },
   { tag: "Verify", t: "Quality Assurance & Testing", lede: "Every release checked before your customers ever see it.",
     items: ["Manual and automated testing", "Performance, load and security testing", "Cross-device and cross-browser testing"] },
+];
+
+/** need = the value of the matching "I need help with" option in the contact brief */
+export const SCREEN = [
+  { tag: "License", t: "OTT Movie Rights", need: "OTT movie rights", lede: "Digital streaming rights for your movie, with what is licensed, where and for how long agreed up front.",
+    items: ["Streaming rights for finished movies", "Terms by territory, language and duration", "Exclusive or non-exclusive licences"] },
+  { tag: "Listen", t: "Audio Rights", need: "Audio rights", lede: "The music and sound of your movie, handled as rights of their own.",
+    items: ["Songs and soundtrack albums", "Background score", "Release on music streaming platforms"] },
+  { tag: "Stream", t: "Movie OTT Distribution", need: "Movie OTT distribution", lede: "Your movie delivered to OTT platforms, ready for TV, tablet and phone.",
+    items: ["Placement with OTT platforms", "Masters, subtitles and artwork prepared", "Release date planning"] },
+  { tag: "Binge", t: "Web Series OTT Distribution", need: "Web series OTT distribution", lede: "Seasons and episodes taken to streaming, in the right order and on schedule.",
+    items: ["Full-season or weekly release", "Episode-by-episode delivery", "Artwork and synopses for each episode"] },
+  { tag: "Screen", t: "Theatre Distribution", need: "Theatre distribution", lede: "Getting your movie into cinemas and in front of an audience.",
+    items: ["Release planning by city and region", "Coordination with theatres", "Theatre-to-OTT window planning"] },
+  { tag: "Promote", t: "Movie Marketing", need: "Movie marketing", lede: "Build the audience before release day, and keep them coming after it.",
+    items: ["Trailer, teaser and poster campaigns", "Social media promotion", "Movie websites and landing pages"] },
+  { tag: "Play", t: "Game Development", need: "Game development", lede: "Games designed, built and tested by the same team that builds our apps.",
+    items: ["Mobile, web and desktop games", "Game design, UI and 3D", "Testing across devices", "App store publishing"] },
 ];
 
 export const DOMAINS = [

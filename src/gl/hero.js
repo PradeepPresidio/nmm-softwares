@@ -10,7 +10,11 @@ import { liquidMetal, canvasTexture, roundRect } from "./materials.js";
 const SERVICES = [
   ["App Development", "</>"], ["Maintenance", "↻"], ["Websites", "◰"],
   ["Hosting & DevOps", "⇡"], ["UI/UX Design", "◐"], ["QA & Testing", "✓"],
+  ["Movies & OTT", "▶", "07–12"], ["Games", "✛", "13"],
 ];
+
+// orbit slot per module, so movies and games open beside the core rather than behind it
+const SLOT = [0, 2, 4, 5, 6, 7, 3, 1];
 
 export function initHeroScene(canvas, { onSelect, hud } = {}) {
   const BG = "#06080f";
@@ -117,13 +121,13 @@ export function initHeroScene(canvas, { onSelect, hud } = {}) {
     rig.add(new Mesh(new TubeGeometry(curve, mobile ? 60 : 160, 0.022, mobile ? 6 : 10), conduitMat));
   }
 
-  /* ── six glass service modules orbiting the core; hover lifts, click opens the service ── */
+  /* ── glass service modules orbiting the core; hover lifts, click opens the service ── */
   const glass = new MeshPhysicalMaterial({
     color: 0xdfe8ff, metalness: 0, roughness: 0.22, transmission: 1, thickness: 0.25, ior: 1.45,
     clearcoat: 1, clearcoatRoughness: 0.05, attenuationColor: new Color(0x9db8ff), attenuationDistance: 2.4, specularIntensity: 1,
   });
   const slab = new RoundedBoxGeometry(1.7, 0.95, 0.12, 6, 0.07);
-  const modules = SERVICES.map(([name, glyph], i) => {
+  const modules = SERVICES.map(([name, , no], i) => {
     const g = new Group();
     const body = new Mesh(slab, glass);
     body.castShadow = true;
@@ -131,7 +135,7 @@ export function initHeroScene(canvas, { onSelect, hud } = {}) {
       c.clearRect(0, 0, w, h);
       c.fillStyle = "rgba(143,211,255,0.9)";
       c.font = "600 30px 'JetBrains Mono Variable', monospace";
-      c.fillText(String(i + 1).padStart(2, "0"), 34, 58);
+      c.fillText(no ?? String(i + 1).padStart(2, "0"), 34, 58);
       c.fillStyle = "#fff";
       c.font = "700 62px 'Inter Tight Variable', sans-serif";
       c.fillText(name, 34, 230);
@@ -141,7 +145,7 @@ export function initHeroScene(canvas, { onSelect, hud } = {}) {
     const face = new Mesh(new PlaneGeometry(1.62, 0.9), new MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.01, color: new Color(0.95, 0.95, 0.95) }));
     face.position.z = 0.065;
     g.add(body, face);
-    g.userData = { i, phase: (i / 6) * Math.PI * 2, lift: 0, face, tex };
+    g.userData = { i, phase: (SLOT[i] / SERVICES.length) * Math.PI * 2, lift: 0, face, tex };
     body.userData.module = g;
     rig.add(g);
     return g;
@@ -150,7 +154,7 @@ export function initHeroScene(canvas, { onSelect, hud } = {}) {
   document.fonts?.ready.then(() => modules.forEach((m, i) => m.userData.tex.userData.redraw((c, w, h) => {
     c.clearRect(0, 0, w, h);
     c.fillStyle = "rgba(143,211,255,0.9)"; c.font = "600 30px 'JetBrains Mono Variable', monospace";
-    c.fillText(String(i + 1).padStart(2, "0"), 34, 58);
+    c.fillText(SERVICES[i][2] ?? String(i + 1).padStart(2, "0"), 34, 58);
     c.fillStyle = "#fff";
     c.font = "700 62px 'Inter Tight Variable', sans-serif"; c.fillText(SERVICES[i][0], 34, 230);
     c.strokeStyle = "rgba(143,211,255,0.35)"; c.lineWidth = 2; roundRect(c, 6, 6, w - 12, h - 12, 26); c.stroke();

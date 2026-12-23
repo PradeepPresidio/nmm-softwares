@@ -8,7 +8,7 @@ import { createStage, reducedMotion } from "./stage.js";
 import { canvasTexture, roundRect } from "./materials.js";
 
 /* ───────── shared materials ───────── */
-const M = {
+export const M = {
   titanium: () => new MeshPhysicalMaterial({ color: 0x9aa6bd, metalness: 1, roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.15 }),
   graphite: () => new MeshPhysicalMaterial({ color: 0x1a2030, metalness: 0.85, roughness: 0.38, clearcoat: 0.5 }),
   brass: () => new MeshPhysicalMaterial({ color: 0xe2b66a, metalness: 1, roughness: 0.22, clearcoat: 0.6 }),
@@ -19,7 +19,7 @@ const M = {
     attenuationColor: new Color(0x8fb2ff), attenuationDistance: 1.8,
   }),
 };
-const hdr = (r, g, b) => new MeshBasicMaterial({ color: new Color(r, g, b) });
+export const hdr = (r, g, b) => new MeshBasicMaterial({ color: new Color(r, g, b) });
 
 /* ───────── 01 · App development: a phone running a live UI ───────── */
 function buildPhone(mobile) {
@@ -327,13 +327,15 @@ function buildShield(mobile) {
 
 const BUILDERS = [buildPhone, (m, st) => buildGears(m, st), buildLayers, buildRack, (m, st) => buildSwatches(m, st), buildShield];
 
+export const initServiceView = (canvas, i) => initModelView(canvas, BUILDERS[i]);
+
 /**
  * One service = one view: its own model on a machined turntable with a contact
  * shadow, studio lighting and a gentle idle sway; drag (or swipe) to turn it.
  */
-export function initServiceView(canvas, i) {
+export function initModelView(canvas, build, { bloom = { strength: 0.25, radius: 0.45, threshold: 1.0 } } = {}) {
   const BG = "#090c16";
-  const stage = createStage(canvas, { background: BG, fov: 30, exposure: 1, bloom: { strength: 0.25, radius: 0.45, threshold: 1.0 }, envIntensity: 1 });
+  const stage = createStage(canvas, { background: BG, fov: 30, exposure: 1, bloom, envIntensity: 1 });
   const { scene, camera, mobile } = stage;
   const still = reducedMotion();
 
@@ -362,7 +364,7 @@ export function initServiceView(canvas, i) {
   contact.rotation.x = -Math.PI / 2; contact.position.y = -1.44; contact.receiveShadow = true;
   scene.add(plate, chamfer, ao, contact);
 
-  const model = BUILDERS[i](mobile, stage);
+  const model = build(mobile, stage);
   const pivot = new Group(); pivot.add(model); scene.add(pivot);
   const fit = model.userData.fit || 1;
 

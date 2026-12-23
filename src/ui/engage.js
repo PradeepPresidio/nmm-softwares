@@ -53,7 +53,7 @@ export function initEngage() {
 }
 
 /* ───────── Brief → live WhatsApp preview → wa.me ───────── */
-export function initBrief(engage) {
+export function initBrief(engage, release) {
   const form = $("#brief"), err = $("#briefErr"), text = $("#waText"), ticks = $("#waTicks"), state = $("#waState"), scope = $("#waScope");
   const compose = () => {
     const name = form.name.value.trim();
@@ -63,6 +63,7 @@ export function initBrief(engage) {
     if (needs.length) lines.push(`I need help with: ${needs.join(", ")}.`);
     if (engage.touched.model) lines.push(`Preferred engagement: ${engage.model}.`);
     if (engage.touched.budget) lines.push(`Indicative budget: ₹${inr.format(engage.budget)} (EMI over ${engage.months} months).`);
+    if (release.line) lines.push(release.line);
     if (msg) lines.push("", msg);
     return { name, needs, msg, body: lines.join("\n") };
   };
@@ -75,6 +76,7 @@ export function initBrief(engage) {
   form.addEventListener("input", render);
   form.addEventListener("change", render);
   engage.onChange(render);
+  release.onChange(render);
   render();
   form.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -85,4 +87,12 @@ export function initBrief(engage) {
     state.textContent = "sent"; ticks.textContent = "✓✓"; ticks.classList.add("is-read");
     setTimeout(() => window.open(`https://wa.me/916380148971?text=${encodeURIComponent(body)}`, "_blank", "noopener"), 400);
   });
+
+  return {
+    /** tick options in the brief on the visitor's behalf */
+    need(values) {
+      $$('input[name="need"]', form).forEach((x) => { if (values.includes(x.value)) x.checked = true; });
+      render();
+    },
+  };
 }
