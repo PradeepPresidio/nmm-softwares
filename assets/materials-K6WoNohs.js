@@ -1,4 +1,4 @@
-import{O as e,a as t,b as n,k as r}from"./stage-ClJ5F-RN.js";var i=`
+import{A as e,k as t,o as n,x as r}from"./stage-COQwxEhZ.js";var i=`
 vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
 vec4 mod289(vec4 x){return x-floor(x*(1.0/289.0))*289.0;}
 vec4 permute(vec4 x){return mod289(((x*34.0)+1.0)*x);}
@@ -21,7 +21,7 @@ float snoise(vec3 v){
   p0*=norm.x; p1*=norm.y; p2*=norm.z; p3*=norm.w;
   vec4 m=max(0.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.0); m=m*m;
   return 42.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
-}`;function a(e={}){let t={uTime:{value:0},uAmp:{value:e.amp??.18},uFreq:{value:e.freq??1.1},uPulse:{value:0}},r=new n({color:e.color??0xc9d3e6,metalness:1,roughness:e.roughness??.06,clearcoat:1,clearcoatRoughness:.08,iridescence:e.iridescence??.25,iridescenceIOR:1.35,iridescenceThicknessRange:[250,420]});return r.onBeforeCompile=e=>{Object.assign(e.uniforms,t),e.vertexShader=e.vertexShader.replace(`#include <common>`,`#include <common>
+}`;function a(e={}){let t={uTime:{value:0},uAmp:{value:e.amp??.18},uFreq:{value:e.freq??1.1},uPulse:{value:0}},n=new r({color:e.color??0xc9d3e6,metalness:1,roughness:e.roughness??.06,clearcoat:1,clearcoatRoughness:.08,iridescence:e.iridescence??.25,iridescenceIOR:1.35,iridescenceThicknessRange:[250,420]});return n.onBeforeCompile=e=>{Object.assign(e.uniforms,t),e.vertexShader=e.vertexShader.replace(`#include <common>`,`#include <common>
         uniform float uTime; uniform float uAmp; uniform float uFreq; uniform float uPulse;
         ${i}
         float field(vec3 p){
@@ -41,4 +41,4 @@ float snoise(vec3 v){
         if (dot(objectNormal, dn) < 0.0) objectNormal = -objectNormal;
         #ifdef USE_TANGENT
           vec3 objectTangent = vec3(tangent.xyz);
-        #endif`).replace(`#include <begin_vertex>`,`vec3 transformed = dp;`)},r.customProgramCacheKey=()=>`liquidMetal`,r.userData.uniforms=t,r}function o(n,i,a,{repeat:o=!1}={}){let s=document.createElement(`canvas`);s.width=n,s.height=i;let c=s.getContext(`2d`);a(c,n,i);let l=new t(s);return l.colorSpace=r,l.anisotropy=8,o&&(l.wrapS=l.wrapT=e),l.userData.redraw=e=>{e(c,n,i),l.needsUpdate=!0},l}var s=(e,t,n,r,i,a)=>{e.beginPath(),e.moveTo(t+a,n),e.arcTo(t+r,n,t+r,n+i,a),e.arcTo(t+r,n+i,t,n+i,a),e.arcTo(t,n+i,t,n,a),e.arcTo(t,n,t+r,n,a),e.closePath()};export{a as n,s as r,o as t};
+        #endif`).replace(`#include <begin_vertex>`,`vec3 transformed = dp;`)},n.customProgramCacheKey=()=>`liquidMetal`,n.userData.uniforms=t,n}function o(r,i,a,{repeat:o=!1}={}){let s=document.createElement(`canvas`);s.width=r,s.height=i;let c=s.getContext(`2d`);a(c,r,i);let l=new n(s);return l.colorSpace=e,l.anisotropy=8,o&&(l.wrapS=l.wrapT=t),l.userData.redraw=e=>{e(c,r,i),l.needsUpdate=!0},l}var s=(e,t,n,r,i,a)=>{e.beginPath(),e.moveTo(t+a,n),e.arcTo(t+r,n,t+r,n+i,a),e.arcTo(t+r,n+i,t,n+i,a),e.arcTo(t,n+i,t,n,a),e.arcTo(t,n,t+r,n,a),e.closePath()};export{a as n,s as r,o as t};
