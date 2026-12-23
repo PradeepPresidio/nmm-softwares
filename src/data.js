@@ -21,6 +21,8 @@ export const SCREEN = [
     items: ["Streaming rights for finished movies", "Terms by territory, language and duration", "Exclusive or non-exclusive licences"] },
   { tag: "Listen", t: "Audio Rights", need: "Audio rights", lede: "The music and sound of your movie, handled as rights of their own.",
     items: ["Songs and soundtrack albums", "Background score", "Release on music streaming platforms"] },
+  { tag: "Broadcast", t: "Satellite Rights", need: "Satellite rights", lede: "Television broadcast rights for your movie, handled separately from streaming.",
+    items: ["Rights for TV channels", "Terms by language and region", "TV premiere timing alongside OTT"] },
   { tag: "Stream", t: "Movie OTT Distribution", need: "Movie OTT distribution", lede: "Your movie delivered to OTT platforms, ready for TV, tablet and phone.",
     items: ["Placement with OTT platforms", "Masters, subtitles and artwork prepared", "Release date planning"] },
   { tag: "Binge", t: "Web Series OTT Distribution", need: "Web series OTT distribution", lede: "Seasons and episodes taken to streaming, in the right order and on schedule.",

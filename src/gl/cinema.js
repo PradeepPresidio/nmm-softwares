@@ -8,7 +8,7 @@ import { isMobile } from "./stage.js";
 import { canvasTexture, roundRect } from "./materials.js";
 import { M, hdr, initModelView } from "./showcase.js";
 
-/* Seven procedural models for movies and games. They share the turntable, light
+/* Eight procedural models for movies and games. They share the turntable, light
    and drag behaviour of the software services, so the two halves read as one set. */
 
 const satin = (color, roughness = 0.42) => new MeshPhysicalMaterial({ color, metalness: 0.05, roughness, clearcoat: 1, clearcoatRoughness: 0.18 });
@@ -167,7 +167,60 @@ function buildTurntable(mobile) {
   return g;
 }
 
-/* ───────── 09 · Movie OTT distribution: one movie, in sync on every screen ───────── */
+/* ───────── 09 · Satellite rights: a dish locked on to its satellite ───────── */
+function buildSatellite(mobile, stage) {
+  const g = new Group(), Y = new Vector3(0, 1, 0), seg = mobile ? 48 : 96;
+  const at = new Vector3(-0.5, -0.32, 0), sat = new Vector3(0.95, 0.88, 0.75);
+  const aim = sat.clone().sub(at), reach = aim.length(); aim.normalize();
+  const white = stage.dim(new MeshPhysicalMaterial({ color: 0xc3cbdc, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.4, side: DoubleSide }), 0.5);
+  // ground station: turned base, mast, then a parabolic dish aimed at the satellite
+  const base = new Mesh(new CylinderGeometry(0.4, 0.46, 0.09, seg), satin(0x2a3350, 0.5)); base.position.set(at.x, -1.2, 0);
+  const mast = new Mesh(new CylinderGeometry(0.06, 0.09, 0.85, 32), M.titanium()); mast.position.set(at.x, -0.78, 0);
+  const joint = new Mesh(new SphereGeometry(0.13, 32, 16), satin(0x2f6bff, 0.3)); joint.position.set(at.x, -0.4, 0);
+  const dish = new Group(); dish.position.copy(at); dish.quaternion.setFromUnitVectors(Y, aim);
+  const R = 0.86, k = 0.42, focus = 1 / (4 * k);
+  const bowl = new Mesh(new LatheGeometry(Array.from({ length: 25 }, (_, i) => { const x = (i / 24) * R; return new Vector2(x, x * x * k); }), seg), white);
+  const lip = new Mesh(new TorusGeometry(R, 0.022, 12, seg), M.steel()); lip.rotation.x = Math.PI / 2; lip.position.y = R * R * k;
+  const feed = new Mesh(new CylinderGeometry(0.07, 0.05, 0.16, 32), M.brass()); feed.position.y = focus;
+  dish.add(bowl, lip, feed);
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + 0.5, foot = new Vector3(Math.cos(a) * R * 0.92, R * R * k * 0.86, Math.sin(a) * R * 0.92), top = new Vector3(0, focus, 0);
+    const strut = new Mesh(new CylinderGeometry(0.012, 0.012, foot.distanceTo(top), 10), M.steel());
+    strut.position.copy(foot).lerp(top, 0.5); strut.quaternion.setFromUnitVectors(Y, top.clone().sub(foot).normalize()); dish.add(strut);
+  }
+  // the satellite: foil body, two solar wings, a small dish of its own
+  const craft = new Group(); craft.position.copy(sat);
+  const cells = canvasTexture(256, 96, (c, w, h) => {
+    c.fillStyle = "#10246b"; c.fillRect(0, 0, w, h);
+    const sheen = c.createLinearGradient(0, 0, w, h); sheen.addColorStop(0, "rgba(120,160,255,.55)"); sheen.addColorStop(1, "rgba(60,90,220,.1)"); c.fillStyle = sheen; c.fillRect(0, 0, w, h);
+    c.strokeStyle = "#c9d6ff"; c.lineWidth = 2; for (let x = 0; x <= w; x += 32) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); } for (let y = 0; y <= h; y += 32) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+  });
+  const hull = new Mesh(new RoundedBoxGeometry(0.26, 0.32, 0.26, 3, 0.03), satin(0xe2b66a, 0.35)); craft.add(hull);
+  const wing = new MeshPhysicalMaterial({ map: cells, emissive: 0xffffff, emissiveMap: cells, emissiveIntensity: 0.25, roughness: 0.3, clearcoat: 1 });
+  [-1, 1].forEach((s) => {
+    const boom = new Mesh(new CylinderGeometry(0.014, 0.014, 0.16, 10), M.steel()); boom.rotation.z = Math.PI / 2; boom.position.x = s * 0.2;
+    const w = new Mesh(new RoundedBoxGeometry(0.56, 0.24, 0.018, 2, 0.006), wing); w.position.x = s * 0.55; w.castShadow = true; craft.add(boom, w);
+  });
+  const horn = new Mesh(new CylinderGeometry(0.04, 0.12, 0.1, 32, 1, true), white); horn.position.y = -0.21; craft.add(horn);
+  const lamp = new Mesh(new SphereGeometry(0.024, 16, 10), hdr(0.4, 2.6, 1.6)); lamp.position.set(0, 0.19, 0); craft.add(lamp);
+  [base, mast, joint, bowl, hull].forEach((m) => { m.castShadow = true; });
+  g.add(base, mast, joint, dish, craft);
+  // the signal coming down
+  const waves = Array.from({ length: 4 }, () => {
+    const m = new Mesh(new TorusGeometry(0.2, 0.009, 8, 64), new MeshBasicMaterial({ color: new Color(1.1, 1.0, 2.4), transparent: true, depthWrite: false, blending: AdditiveBlending }));
+    m.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), aim); g.add(m); return m;
+  });
+  g.userData.tick = (t) => {
+    waves.forEach((w, i) => { const u = (t * 0.32 + i / 4) % 1; w.position.copy(at).addScaledVector(aim, reach * (0.84 - u * 0.5)); w.scale.setScalar(0.5 + u * 1.5); w.material.opacity = Math.sin(u * Math.PI) * 0.8; });
+    craft.rotation.set(0.25, -0.35 + Math.sin(t * 0.4) * 0.15, 0.32); craft.position.y = sat.y + Math.sin(t * 0.9) * 0.025;
+    lamp.visible = t % 1.4 < 0.7;
+    g.rotation.y = -0.1 + Math.sin(t * 0.3) * 0.12; g.position.set(0.1, -0.02, 0);
+  };
+  g.userData.fit = 1.06;
+  return g;
+}
+
+/* ───────── 10 · Movie OTT distribution: one movie, in sync on every screen ───────── */
 function buildScreens(mobile) {
   const g = new Group();
   const [tex, paint] = liveTexture(768, 432, (c, w, h, t) => {
@@ -200,7 +253,7 @@ function buildScreens(mobile) {
   return g;
 }
 
-/* ───────── 10 · Web series: a season stepping forward, episode by episode ───────── */
+/* ───────── 11 · Web series: a season stepping forward, episode by episode ───────── */
 function buildEpisodes(mobile) {
   const g = new Group(), N = 6;
   const geo = new RoundedBoxGeometry(1.9, 1.07, 0.05, mobile ? 3 : 5, 0.025), face = new PlaneGeometry(1.84, 1.01);
@@ -238,7 +291,7 @@ function buildEpisodes(mobile) {
   return g;
 }
 
-/* ───────── 11 · Theatre distribution: a small auditorium, house lights down ───────── */
+/* ───────── 12 · Theatre distribution: a small auditorium, house lights down ───────── */
 function buildTheatre(mobile) {
   const g = new Group();
   const [tex, paint] = liveTexture(720, 306, (c, w, h, t) => drawFilm(c, w, h, t * 3, PALETTES[2]));
@@ -289,7 +342,7 @@ function buildTheatre(mobile) {
   return g;
 }
 
-/* ───────── 12 · Movie marketing: a director's megaphone, mid-announcement ───────── */
+/* ───────── 13 · Movie marketing: a director's megaphone, mid-announcement ───────── */
 function buildMegaphone(mobile, stage) {
   const g = new Group(), horn = new Group(), seg = mobile ? 64 : 128;
   const outer = [], n = 28;
@@ -320,7 +373,7 @@ function buildMegaphone(mobile, stage) {
   return g;
 }
 
-/* ───────── 13 · Games: a controller being played ───────── */
+/* ───────── 14 · Games: a controller being played ───────── */
 function buildController(mobile, stage) {
   const g = new Group();
   const s = new Shape();
@@ -366,7 +419,7 @@ function buildController(mobile, stage) {
   return g;
 }
 
-const BUILDERS = [buildReel, buildTurntable, buildScreens, buildEpisodes, buildTheatre, buildMegaphone, buildController];
+const BUILDERS = [buildReel, buildTurntable, buildSatellite, buildScreens, buildEpisodes, buildTheatre, buildMegaphone, buildController];
 
-/** phones skip the bloom chain here: seven more half-float buffers would cost more memory than the glow is worth */
+/** phones skip the bloom chain here: eight more half-float buffers would cost more memory than the glow is worth */
 export const initCinemaView = (canvas, i) => initModelView(canvas, BUILDERS[i], isMobile() ? { bloom: false } : undefined);

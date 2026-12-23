@@ -1,6 +1,6 @@
 import { $, $$, inr } from "../core/utils.js";
 
-/* ───────── Engagement model + EMI calculator (illustrative split) ───────── */
+/* ───────── Engagement model + project budget ───────── */
 export function initEngage() {
   const models = $$(".model");
   let model = models[0].dataset.model;
@@ -21,35 +21,16 @@ export function initEngage() {
     const n = models[(i + d + models.length) % models.length]; n.focus(); pick(n);
   });
 
-  const range = $("#emiAmount"), amt = $("#emiAmountOut"), out = $("#emiOut"), bars = $("#emiBars");
-  const tenures = $$(".seg button");
-  let months = 6, shown = 0, raf = 0;
-  const animateTo = (v) => {
-    cancelAnimationFrame(raf);
-    const from = shown, t0 = performance.now();
-    const step = (now) => {
-      const k = Math.min(1, (now - t0) / 450), e = 1 - Math.pow(1 - k, 3);
-      shown = from + (v - from) * e;
-      out.textContent = `₹${inr.format(Math.round(shown / 10) * 10)}`;
-      if (k < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-  };
+  const range = $("#budgetAmount"), out = $("#budgetOut");
   const update = () => {
     const v = +range.value;
     range.style.setProperty("--p", `${((v - range.min) / (range.max - range.min)) * 100}%`);
-    amt.textContent = `₹${inr.format(v)}`;
-    bars.innerHTML = "<i></i>".repeat(months);
-    animateTo(v / months);
+    out.textContent = `₹${inr.format(v)}`;
   };
   range.addEventListener("input", () => { touched.budget = true; update(); emit(); });
-  tenures.forEach((b) => b.addEventListener("click", () => {
-    tenures.forEach((x) => { const on = x === b; x.classList.toggle("is-active", on); x.setAttribute("aria-checked", String(on)); });
-    months = +b.dataset.m; touched.budget = true; update(); emit();
-  }));
   update();
 
-  return { get model() { return model; }, get budget() { return +range.value; }, get months() { return months; }, touched, onChange: (f) => subs.push(f) };
+  return { get model() { return model; }, get budget() { return +range.value; }, touched, onChange: (f) => subs.push(f) };
 }
 
 /* ───────── Brief → live WhatsApp preview → wa.me ───────── */
@@ -62,7 +43,7 @@ export function initBrief(engage, release) {
     const lines = [`Hi NMM Softwares${name ? `, I'm ${name}` : ""}.`];
     if (needs.length) lines.push(`I need help with: ${needs.join(", ")}.`);
     if (engage.touched.model) lines.push(`Preferred engagement: ${engage.model}.`);
-    if (engage.touched.budget) lines.push(`Indicative budget: ₹${inr.format(engage.budget)} (EMI over ${engage.months} months).`);
+    if (engage.touched.budget) lines.push(`Indicative budget: ₹${inr.format(engage.budget)}.`);
     if (release.line) lines.push(release.line);
     if (msg) lines.push("", msg);
     return { name, needs, msg, body: lines.join("\n") };
@@ -70,7 +51,7 @@ export function initBrief(engage, release) {
   const render = () => {
     text.textContent = compose().body;
     ticks.textContent = ""; ticks.classList.remove("is-read"); state.textContent = "preview";
-    const parts = [engage.touched.model && engage.model, engage.touched.budget && `₹${inr.format(engage.budget)} / ${engage.months} mo`].filter(Boolean);
+    const parts = [engage.touched.model && engage.model, engage.touched.budget && `₹${inr.format(engage.budget)}`].filter(Boolean);
     scope.textContent = parts.length ? `${parts.join(" · ")} · change ↑` : "+ add engagement model & budget";
   };
   form.addEventListener("input", render);

@@ -10,7 +10,7 @@ import { liquidMetal, canvasTexture, roundRect } from "./materials.js";
 const SERVICES = [
   ["App Development", "</>"], ["Maintenance", "↻"], ["Websites", "◰"],
   ["Hosting & DevOps", "⇡"], ["UI/UX Design", "◐"], ["QA & Testing", "✓"],
-  ["Movies & OTT", "▶", "07–12"], ["Games", "✛", "13"],
+  ["Movies & OTT", "▶", "07–13"], ["Games", "✛", "14"],
 ];
 
 // orbit slot per module, so movies and games open beside the core rather than behind it
