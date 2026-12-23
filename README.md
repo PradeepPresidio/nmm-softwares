@@ -32,6 +32,7 @@ npm run build && npm run preview   # production build on http://localhost:4173
 - **`src/ui/devops.js`**: the simulated deploy/outage pipeline. **`src/ui/engage.js`**: pricing, the budget slider and the WhatsApp brief. **`src/ui/release.js`**: the release planner, which can add its plan to the brief.
 - **`src/data.js`**: service and industry copy from the company profile PDF, plus the movies & games services (`SCREEN`).
 - **`public/og.png`**: the link preview image. Its URL in `index.html` is absolute, so update it if the site moves.
+- **`public/CNAME`**: the custom domain for GitHub Pages. Keep it, or a deploy will disconnect nmm-softwares.com.
 
 ## Notes
 - The DevOps demo and the release planner are illustrative, and are labelled that way on the page.
